@@ -1,5 +1,6 @@
 #include "core/Scanner.hpp"
 
+#include <set>
 #include <system_error>
 
 #include "util/Files.hpp"
@@ -22,7 +23,6 @@ bool dirHasDirectVideoAndSize(const std::filesystem::path& dir,
         return false;
     }
 
-    // First pass: check direct videos and accumulate subtree size.
     for (const auto& entry : std::filesystem::recursive_directory_iterator(
              dir, std::filesystem::directory_options::skip_permission_denied, ec)) {
         if (ec) {
@@ -39,7 +39,6 @@ bool dirHasDirectVideoAndSize(const std::filesystem::path& dir,
                     ec.clear();
                 }
             }
-            // Only count direct children for the "is this a series" check.
             if (!hasVideo && entry.path().parent_path() == dir
                 && util::isVideoFile(entry.path())) {
                 hasVideo = true;
@@ -93,8 +92,13 @@ void Scanner::scanRoot(const std::filesystem::path& root,
         }
     }
 
-    // For each directory, check if it has videos directly. If so, it is a
-    // series, and its size is the total size of its subtree.
+    // Collect canonical paths already present in `out` so we do not add
+    // duplicates when one root is nested inside another.
+    std::set<std::filesystem::path> existing;
+    for (const auto& s : out) {
+        existing.insert(s.path);
+    }
+
     for (const auto& dir : dirs) {
         if (cancel && cancel->load()) {
             return;
@@ -105,13 +109,19 @@ void Scanner::scanRoot(const std::filesystem::path& root,
             continue;
         }
 
+        const auto canonical = util::canonicalPath(dir);
+        if (existing.count(canonical) > 0) {
+            continue;
+        }
+
         model::Series s;
         s.name = dir.filename().string();
-        s.path = util::canonicalPath(dir);
+        s.path = canonical;
         s.sizeBytes = size;
         s.synopsis = util::findSynopsis(dir);
         s.cover = util::findCover(dir);
 
+        existing.insert(canonical);
         out.push_back(std::move(s));
         if (onFound) {
             onFound(out.back());

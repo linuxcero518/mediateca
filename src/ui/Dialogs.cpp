@@ -64,4 +64,14 @@ void showCopyCompleted(Gtk::Window& parent, const std::string& sizeText,
     dlg.run();
 }
 
+void showRestartToApplyLanguage(Gtk::Window& parent)
+{
+    Gtk::MessageDialog dlg(parent,
+                           gettext("Restart required"),
+                           false, Gtk::MESSAGE_INFO,
+                           Gtk::BUTTONS_OK, true);
+    dlg.set_secondary_text(gettext("The language change will take effect after restarting the application."));
+    dlg.run();
+}
+
 } // namespace mediateca::ui::dialogs

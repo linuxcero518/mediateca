@@ -5,6 +5,7 @@
 
 #include <libintl.h>
 
+#include "ui/Dialogs.hpp"
 #include "util/Format.hpp"
 
 namespace mediateca::ui {
@@ -53,7 +54,6 @@ SettingsView::SettingsView(app::Config& config)
     contentBox_.pack_start(stack_, Gtk::PACK_EXPAND_WIDGET);
     pack_start(contentBox_, Gtk::PACK_EXPAND_WIDGET);
 
-    // Common bottom bar: Apply above Back, both right-aligned.
     applyButton_.set_label(gettext("Apply"));
     applyButton_.signal_clicked().connect([this]() {
         applyCurrent();
@@ -277,11 +277,18 @@ void SettingsView::applyCurrent()
 
 void SettingsView::applyGeneral()
 {
+    const std::string oldLanguage = config_.language;
+    const std::string newLanguage = languageCombo_.get_active_id();
+
     config_.window.width = widthSpin_.get_value_as_int();
     config_.window.height = heightSpin_.get_value_as_int();
     config_.window.maximized = maximizedCheck_.get_active();
-    config_.language = languageCombo_.get_active_id();
+    config_.language = newLanguage;
+
     if (config_.saveDefault()) {
+        if (oldLanguage != newLanguage) {
+            dialogs::showRestartToApplyLanguage(*dynamic_cast<Gtk::Window*>(get_toplevel()));
+        }
         if (onApplied) {
             onApplied();
         }

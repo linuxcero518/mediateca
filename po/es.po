@@ -1,0 +1,193 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: mediateca 0.1.0\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Mediateca"
+msgstr "Mediateca"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Select something to start"
+msgstr "Selecciona algo para empezar"
+
+msgid "Open in file manager"
+msgstr "Abrir en gestor de archivos"
+
+msgid "Select files"
+msgstr "Seleccionar archivos"
+
+msgid "Destination:"
+msgstr "Destino:"
+
+msgid "Start copy"
+msgstr "Comenzar copia"
+
+msgid "Clear queue"
+msgstr "Vaciar cola"
+
+msgid "Exclude"
+msgstr "Excluir"
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Roots"
+msgstr "Raíces"
+
+msgid "Price table"
+msgstr "Tabla de precios"
+
+msgid "General"
+msgstr "General"
+
+msgid "Screen Resolution"
+msgstr "Resolución de pantalla"
+
+msgid "Screen Width"
+msgstr "Ancho de pantalla"
+
+msgid "Screen Height"
+msgstr "Alto de pantalla"
+
+msgid "Window maximized"
+msgstr "Ventana maximizada"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "System (auto)"
+msgstr "Sistema (auto)"
+
+msgid "English"
+msgstr "Inglés"
+
+msgid "Español"
+msgstr "Español"
+
+msgid "Copy completed"
+msgstr "Copia completada"
+
+msgid "Copy cancelled"
+msgstr "Copia cancelada"
+
+msgid "Copy failed"
+msgstr "Copia fallida"
+
+msgid "Space limit reached"
+msgstr "Límite de espacio alcanzado"
+
+msgid "Select root folder"
+msgstr "Seleccionar carpeta raíz"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Remove"
+msgstr "Quitar"
+
+msgid "Add root"
+msgstr "Añadir raíz"
+
+msgid "Add price"
+msgstr "Añadir precio"
+
+msgid "Currency:"
+msgstr "Moneda:"
+
+msgid "GB:"
+msgstr "GB:"
+
+msgid "Price:"
+msgstr "Precio:"
+
+msgid "Copying"
+msgstr "Copiando"
+
+msgid "Copied"
+msgstr "Copiado"
+
+msgid "Cancel copy?"
+msgstr "¿Cancelar copia?"
+
+msgid "Everything copied so far will be deleted."
+msgstr "Todo lo copiado hasta ahora se borrará."
+
+msgid "Keep copying"
+msgstr "Seguir copiando"
+
+msgid "Cancel copy"
+msgstr "Cancelar copia"
+
+msgid "Some files are already in the copy queue"
+msgstr "Algunos archivos ya están en la cola de copia"
+
+msgid "Do you want to add them anyway?"
+msgstr "¿Quieres añadirlos de todas formas?"
+
+msgid "Skip"
+msgstr "Omitir"
+
+msgid "Add anyway"
+msgstr "Añadir de todas formas"
+
+msgid "File already exists in destination"
+msgstr "El archivo ya existe en el destino"
+
+msgid "Do you want to overwrite it?"
+msgstr "¿Quieres sobrescribirlo?"
+
+msgid "Overwrite"
+msgstr "Sobrescribir"
+
+msgid "The selected files exceed the free space on the destination device."
+msgstr "Los archivos seleccionados exceden el espacio libre del dispositivo de destino."
+
+msgid "Select a destination device first"
+msgstr "Selecciona primero un dispositivo de destino"
+
+msgid "No device"
+msgstr "Sin dispositivo"
+
+msgid "free"
+msgstr "libre"
+
+msgid "Search series..."
+msgstr "Buscar series..."
+
+msgid "Total:"
+msgstr "Total:"
+
+msgid "Files:"
+msgstr "Archivos:"
+
+msgid "Total Size:"
+msgstr "Tamaño total:"
+
+msgid "File:"
+msgstr "Archivo:"
+
+msgid "Select all"
+msgstr "Seleccionar todo"
+
+msgid "Deselect all"
+msgstr "Deseleccionar todo"
+
+msgid "Add to copy"
+msgstr "Añadir a la copia"
+
+msgid "selected"
+msgstr "seleccionados"
+
+msgid "Size:"
+msgstr "Tamaño:"

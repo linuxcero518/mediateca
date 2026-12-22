@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mediateca
+Comment=Manage and price video series copies
+Exec=mediateca
+Icon=mediateca
+Terminal=false
+Categories=Utility;FileTools;
+StartupNotify=true

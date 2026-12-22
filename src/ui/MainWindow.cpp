@@ -114,15 +114,17 @@ void MainWindow::buildStack()
 
     copyProgressDispatcher_.connect([this]() {
         const auto& p = lastProgress_;
-        copyView_->updateProgress(p.seriesCompleted, p.seriesTotal, p.currentSeries);
-        copyView_->setFileProgress(p.currentFile, p.filesCopied, p.filesTotal,
-                                   p.bytesCopied, p.bytesTotal);
+        copyView_->updateProgress(p.bytesCopied, p.bytesTotal,
+                                  p.bytesPerSecond, p.etaSeconds,
+                                  p.filesCopied, p.filesTotal,
+                                  p.seriesCompleted, p.seriesTotal,
+                                  p.currentSeries, p.currentFile);
 
-        if (!lastMarkedSeries_.empty() && lastMarkedSeries_ != p.currentSeries) {
-            copyView_->markSeriesCopied(lastMarkedSeries_);
+        if (!lastMarkedFile_.empty() && lastMarkedFile_ != p.currentFile) {
+            copyView_->markFileCopied(lastMarkedFile_);
         }
-        if (!p.currentSeries.empty()) {
-            lastMarkedSeries_ = p.currentSeries;
+        if (!p.currentFile.empty()) {
+            lastMarkedFile_ = p.currentFile;
         }
     });
 
@@ -168,7 +170,20 @@ void MainWindow::onSettingsApplied()
 
 void MainWindow::onRequestCopyView(const std::vector<std::string>& seriesNames)
 {
-    copyView_->start(seriesNames);
+    (void)seriesNames;
+
+    // Build the file list (name + size) for the CopyView.
+    std::vector<std::pair<std::string, std::uintmax_t>> files;
+    for (const auto& item : mainView_->queue().items()) {
+        for (const auto& f : item.files) {
+            if (mainView_->queue().isExcluded(f)) {
+                continue;
+            }
+            files.emplace_back(f.name, f.sizeBytes);
+        }
+    }
+
+    copyView_->start(files);
     stack_.set_visible_child(*copyView_);
     settingsButton_->set_visible(false);
     backButton_->set_visible(false);
@@ -185,7 +200,7 @@ void MainWindow::onRequestCopyView(const std::vector<std::string>& seriesNames)
     copyCancel_.store(false);
     copyRunning_.store(true);
     lastSeriesCompleted_ = 0;
-    lastMarkedSeries_.clear();
+    lastMarkedFile_.clear();
 
     auto queuePtr = copyQueue_;
     std::thread([this, queuePtr, dest]() {

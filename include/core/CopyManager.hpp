@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -26,6 +27,8 @@ struct CopyProgress {
     std::size_t filesTotal = 0;
     std::uintmax_t bytesCopied = 0;
     std::uintmax_t bytesTotal = 0;
+    double bytesPerSecond = 0.0;
+    double etaSeconds = 0.0;
 };
 
 using CopyProgressCallback = std::function<void(const CopyProgress&)>;

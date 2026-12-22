@@ -1,11 +1,17 @@
 #include "core/CopyManager.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <fstream>
 #include <system_error>
 
 namespace mediateca::core {
 
 namespace {
+
+constexpr std::uintmax_t kChunkSize = 1024ULL * 1024ULL; // 1 MB
+constexpr auto kCoalesceTime = std::chrono::milliseconds(100);
+constexpr std::uintmax_t kCoalesceBytes = 4ULL * 1024ULL * 1024ULL; // 4 MB
 
 void cleanupCopied(const std::vector<std::filesystem::path>& createdPaths)
 {
@@ -66,9 +72,43 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
     progress.filesTotal = filesTotal;
     progress.bytesTotal = bytesTotal;
 
-    if (onProgress) {
+    auto startTime = std::chrono::steady_clock::now();
+    auto lastEmitTime = startTime;
+    std::uintmax_t lastEmitBytes = 0;
+
+    auto emitProgress = [&](bool force) {
+        if (!onProgress) {
+            return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   now - lastEmitTime).count();
+        const std::uintmax_t bytesSinceEmit = progress.bytesCopied - lastEmitBytes;
+        if (!force && elapsedMs < kCoalesceTime.count()
+            && bytesSinceEmit < kCoalesceBytes) {
+            return;
+        }
+
+        const auto totalElapsed = std::chrono::duration_cast<std::chrono::duration<double>>(
+                                      now - startTime).count();
+        if (totalElapsed > 0.0) {
+            progress.bytesPerSecond = static_cast<double>(progress.bytesCopied) / totalElapsed;
+        } else {
+            progress.bytesPerSecond = 0.0;
+        }
+        if (progress.bytesPerSecond > 0.0 && progress.bytesTotal > progress.bytesCopied) {
+            progress.etaSeconds = static_cast<double>(progress.bytesTotal - progress.bytesCopied)
+                                  / progress.bytesPerSecond;
+        } else {
+            progress.etaSeconds = 0.0;
+        }
+
+        lastEmitTime = now;
+        lastEmitBytes = progress.bytesCopied;
         onProgress(progress);
-    }
+    };
+
+    emitProgress(true);
 
     std::vector<std::filesystem::path> createdPaths;
     std::size_t currentSeriesIndex = static_cast<std::size_t>(-1);
@@ -106,11 +146,8 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
 
         progress.currentFile = pf.dest.filename().string();
 
-        // Report the current file BEFORE copying so the UI shows it while
-        // the copy is in progress.
-        if (onProgress) {
-            onProgress(progress);
-        }
+        // Report current file before starting its copy.
+        emitProgress(true);
 
         if (std::filesystem::exists(pf.dest, ec) && !ec) {
             bool overwrite = onOverwrite ? onOverwrite(pf.dest) : false;
@@ -119,40 +156,63 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
                 bytesCopied += pf.size;
                 progress.filesCopied = filesCopied;
                 progress.bytesCopied = bytesCopied;
-                if (onProgress) {
-                    onProgress(progress);
-                }
+                emitProgress(true);
                 continue;
             }
             std::filesystem::remove(pf.dest, ec);
             ec.clear();
         }
 
-        std::filesystem::copy_file(pf.source, pf.dest,
-                                   std::filesystem::copy_options::overwrite_existing,
-                                   ec);
-        if (ec) {
+        // Copy file in chunks so we can report progress and check cancel.
+        std::ifstream in(pf.source, std::ios::binary);
+        std::ofstream out(pf.dest, std::ios::binary | std::ios::trunc);
+        if (!in || !out) {
             cleanupCopied(createdPaths);
             return CopyStatus::Error;
         }
 
-        ++filesCopied;
-        bytesCopied += pf.size;
-        progress.filesCopied = filesCopied;
-        progress.bytesCopied = bytesCopied;
-
-        if (onProgress) {
-            onProgress(progress);
+        std::vector<char> buffer(kChunkSize);
+        bool cancelledMidFile = false;
+        while (in) {
+            if (cancel && cancel->load()) {
+                cancelledMidFile = true;
+                break;
+            }
+            in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+            const auto readBytes = in.gcount();
+            if (readBytes <= 0) {
+                break;
+            }
+            out.write(buffer.data(), readBytes);
+            if (!out) {
+                in.close();
+                out.close();
+                cleanupCopied(createdPaths);
+                return CopyStatus::Error;
+            }
+            bytesCopied += static_cast<std::uintmax_t>(readBytes);
+            progress.bytesCopied = bytesCopied;
+            emitProgress(false);
         }
+
+        in.close();
+        out.close();
+
+        if (cancelledMidFile) {
+            cleanupCopied(createdPaths);
+            return CopyStatus::Cancelled;
+        }
+
+        ++filesCopied;
+        progress.filesCopied = filesCopied;
+        emitProgress(true);
     }
 
     if (currentSeriesIndex != static_cast<std::size_t>(-1)) {
         ++seriesCompleted;
     }
     progress.seriesCompleted = seriesCompleted;
-    if (onProgress) {
-        onProgress(progress);
-    }
+    emitProgress(true);
 
     return CopyStatus::Completed;
 }

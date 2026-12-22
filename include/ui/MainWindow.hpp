@@ -56,7 +56,7 @@ private:
     std::atomic<bool> copyRunning_{false};
     core::CopyProgress lastProgress_;
     std::size_t lastSeriesCompleted_ = 0;
-    std::string lastMarkedSeries_;
+    std::string lastMarkedFile_;
     std::string copyDestination_;
     std::string copySizeText_;
     std::string copyPriceText_;

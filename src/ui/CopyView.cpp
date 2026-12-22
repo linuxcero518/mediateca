@@ -1,13 +1,35 @@
 #include "ui/CopyView.hpp"
 
 #include <algorithm>
+#include <cstdio>
 
-#include <gtkmm/separator.h>
 #include <libintl.h>
 
 #include "util/Format.hpp"
 
 namespace mediateca::ui {
+
+namespace {
+
+std::string formatEta(double seconds)
+{
+    if (seconds < 0.0 || seconds > 99 * 3600) {
+        return "--:--";
+    }
+    const int total = static_cast<int>(seconds);
+    const int h = total / 3600;
+    const int m = (total % 3600) / 60;
+    const int s = total % 60;
+    char buf[32];
+    if (h > 0) {
+        std::snprintf(buf, sizeof(buf), "%d:%02d:%02d", h, m, s);
+    } else {
+        std::snprintf(buf, sizeof(buf), "%02d:%02d", m, s);
+    }
+    return std::string(buf);
+}
+
+} // namespace
 
 CopyView::CopyView()
     : Gtk::Box(Gtk::ORIENTATION_VERTICAL, 6)
@@ -17,18 +39,17 @@ CopyView::CopyView()
     set_margin_top(6);
     set_margin_bottom(6);
 
-    progressLabel_.set_halign(Gtk::ALIGN_START);
-    pack_start(progressLabel_, Gtk::PACK_SHRINK);
-
     progressBar_.set_show_text(true);
     pack_start(progressBar_, Gtk::PACK_SHRINK);
 
-    currentFileLabel_.set_halign(Gtk::ALIGN_START);
-    currentFileLabel_.set_line_wrap(true);
-    pack_start(currentFileLabel_, Gtk::PACK_SHRINK);
+    currentLabel_.set_halign(Gtk::ALIGN_START);
+    currentLabel_.set_line_wrap(true);
+    pack_start(currentLabel_, Gtk::PACK_SHRINK);
 
     countersBox_.pack_start(fileCounterLabel_, Gtk::PACK_SHRINK);
-    countersBox_.pack_start(totalSizeLabel_, Gtk::PACK_SHRINK);
+    countersBox_.pack_start(sizeCounterLabel_, Gtk::PACK_SHRINK);
+    countersBox_.pack_start(speedLabel_, Gtk::PACK_SHRINK);
+    countersBox_.pack_start(etaLabel_, Gtk::PACK_SHRINK);
     pack_start(countersBox_, Gtk::PACK_SHRINK);
 
     copyingHeader_.set_text(gettext("Copying"));
@@ -69,17 +90,18 @@ CopyView::CopyView()
     pack_start(*buttons, Gtk::PACK_SHRINK);
 }
 
-void CopyView::start(const std::vector<std::string>& seriesNames)
+void CopyView::start(const std::vector<std::pair<std::string, std::uintmax_t>>& files)
 {
-    pending_ = seriesNames;
+    pending_ = files;
     copied_.clear();
 
     progressBar_.set_fraction(0.0);
-    progressBar_.set_text("0/0");
-    progressLabel_.set_text(gettext("Copying..."));
-    currentFileLabel_.set_text("");
+    progressBar_.set_text("0%");
+    currentLabel_.set_text("");
     fileCounterLabel_.set_text(std::string(gettext("Files:")) + " 0/0");
-    totalSizeLabel_.set_text(std::string(gettext("Total Size:")) + " 0 B/0 B");
+    sizeCounterLabel_.set_text(std::string(gettext("Total Size:")) + " 0 B/0 B");
+    speedLabel_.set_text(std::string(gettext("Speed:")) + " 0 B/s");
+    etaLabel_.set_text(std::string(gettext("ETA:")) + " --:--");
 
     setCancelEnabled(true);
     setCloseEnabled(false);
@@ -88,37 +110,44 @@ void CopyView::start(const std::vector<std::string>& seriesNames)
     rebuildCopiedList();
 }
 
-void CopyView::updateProgress(std::size_t seriesCompleted, std::size_t seriesTotal,
-                              const std::string& currentSeries)
+void CopyView::updateProgress(std::uintmax_t bytesCopied, std::uintmax_t bytesTotal,
+                              double bytesPerSecond, double etaSeconds,
+                              std::size_t filesCopied, std::size_t filesTotal,
+                              std::size_t seriesCompleted, std::size_t seriesTotal,
+                              const std::string& currentSeries,
+                              const std::string& currentFile)
 {
-    if (seriesTotal > 0) {
-        progressBar_.set_fraction(
-            static_cast<double>(seriesCompleted) / static_cast<double>(seriesTotal));
-    }
-    progressBar_.set_text(std::to_string(seriesCompleted) + "/" + std::to_string(seriesTotal));
-    progressLabel_.set_text(std::string(gettext("Copying")) + ": " + currentSeries);
-}
+    const double fraction = (bytesTotal > 0)
+        ? static_cast<double>(bytesCopied) / static_cast<double>(bytesTotal)
+        : 0.0;
+    progressBar_.set_fraction(fraction);
+    progressBar_.set_text(std::to_string(static_cast<int>(fraction * 100.0)) + "%");
 
-void CopyView::setFileProgress(const std::string& currentFile,
-                               std::size_t filesCopied, std::size_t filesTotal,
-                               std::uintmax_t bytesCopied, std::uintmax_t bytesTotal)
-{
-    currentFileLabel_.set_text(std::string(gettext("File:")) + " " + currentFile);
+    currentLabel_.set_text(std::string(gettext("Copying")) + ": " + currentSeries
+                           + " — " + currentFile);
+
     fileCounterLabel_.set_text(std::string(gettext("Files:")) + " "
                                + std::to_string(filesCopied) + "/"
                                + std::to_string(filesTotal));
-    totalSizeLabel_.set_text(std::string(gettext("Total Size:")) + " "
-                             + util::formatSize(bytesCopied) + "/"
-                             + util::formatSize(bytesTotal));
+    sizeCounterLabel_.set_text(std::string(gettext("Total Size:")) + " "
+                               + util::formatSize(bytesCopied) + "/"
+                               + util::formatSize(bytesTotal));
+    speedLabel_.set_text(std::string(gettext("Speed:")) + " "
+                         + util::formatSize(static_cast<std::uintmax_t>(bytesPerSecond)) + "/s");
+    etaLabel_.set_text(std::string(gettext("ETA:")) + " " + formatEta(etaSeconds));
+
+    (void)seriesCompleted;
+    (void)seriesTotal;
 }
 
-void CopyView::markSeriesCopied(const std::string& seriesName)
+void CopyView::markFileCopied(const std::string& fileName)
 {
-    auto it = std::find(pending_.begin(), pending_.end(), seriesName);
+    auto it = std::find_if(pending_.begin(), pending_.end(),
+                           [&](const auto& p) { return p.first == fileName; });
     if (it != pending_.end()) {
+        copied_.push_back(*it);
         pending_.erase(it);
     }
-    copied_.push_back(seriesName);
     rebuildCopyingList();
     rebuildCopiedList();
 }
@@ -138,14 +167,16 @@ void CopyView::rebuildCopyingList()
     for (auto* child : copyingList_.get_children()) {
         copyingList_.remove(*child);
     }
-    for (const auto& name : pending_) {
+    for (const auto& entry : pending_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
         auto* icon = Gtk::manage(new Gtk::Image());
         icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
         row->pack_start(*icon, Gtk::PACK_SHRINK);
-        auto* label = Gtk::manage(new Gtk::Label(name));
+        auto* label = Gtk::manage(new Gtk::Label(entry.first));
         label->set_halign(Gtk::ALIGN_START);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
+        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.second)));
+        row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copyingList_.append(*row);
     }
     copyingList_.show_all();
@@ -156,14 +187,16 @@ void CopyView::rebuildCopiedList()
     for (auto* child : copiedList_.get_children()) {
         copiedList_.remove(*child);
     }
-    for (const auto& name : copied_) {
+    for (const auto& entry : copied_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
         auto* icon = Gtk::manage(new Gtk::Image());
         icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
         row->pack_start(*icon, Gtk::PACK_SHRINK);
-        auto* label = Gtk::manage(new Gtk::Label(name));
+        auto* label = Gtk::manage(new Gtk::Label(entry.first));
         label->set_halign(Gtk::ALIGN_START);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
+        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.second)));
+        row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copiedList_.append(*row);
     }
     copiedList_.show_all();

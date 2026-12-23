@@ -4,6 +4,7 @@
 #include <gtkmm/button.h>
 #include <gtkmm/image.h>
 #include <gtkmm/label.h>
+#include <gtkmm/spinner.h>
 #include <gtkmm/stack.h>
 
 #include <filesystem>
@@ -20,6 +21,7 @@ public:
     CenterPanel();
 
     void showEmpty();
+    void showScanning();
     void showSeries(const model::Series& series);
     void showSelection(const model::Series& series);
 
@@ -27,14 +29,23 @@ public:
     std::function<void()> onOpenFolder;
     std::function<void(const model::Series&)> onSelectFiles;
     std::function<void(const model::Series&, const std::vector<std::filesystem::path>&)> onAddToCopy;
+    std::function<void()> onCancelScan;
 
 private:
     void buildInfoView();
+    void buildScanningView();
 
     Gtk::Stack stack_;
 
     Gtk::Label emptyLabel_;
 
+    // Scanning view.
+    Gtk::Box scanningBox_{Gtk::ORIENTATION_VERTICAL, 8};
+    Gtk::Spinner spinner_;
+    Gtk::Label scanningLabel_;
+    Gtk::Button cancelScanButton_;
+
+    // Info view.
     Gtk::Box infoBox_{Gtk::ORIENTATION_VERTICAL, 8};
     Gtk::Image coverImage_;
     Gtk::Label nameLabel_;

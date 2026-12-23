@@ -29,6 +29,9 @@ CenterPanel::CenterPanel()
     emptyLabel_.set_valign(Gtk::ALIGN_CENTER);
     stack_.add(emptyLabel_, "empty");
 
+    buildScanningView();
+    stack_.add(scanningBox_, "scanning");
+
     buildInfoView();
     stack_.add(infoBox_, "info");
 
@@ -43,6 +46,29 @@ CenterPanel::CenterPanel()
     stack_.add(selectionView_, "selection");
 
     stack_.set_visible_child("empty");
+}
+
+void CenterPanel::buildScanningView()
+{
+    scanningBox_.set_halign(Gtk::ALIGN_CENTER);
+    scanningBox_.set_valign(Gtk::ALIGN_CENTER);
+
+    spinner_.set_size_request(48, 48);
+    spinner_.set_halign(Gtk::ALIGN_CENTER);
+    scanningBox_.pack_start(spinner_, Gtk::PACK_SHRINK);
+
+    scanningLabel_.set_text(gettext("Scanning..."));
+    scanningLabel_.set_halign(Gtk::ALIGN_CENTER);
+    scanningBox_.pack_start(scanningLabel_, Gtk::PACK_SHRINK);
+
+    cancelScanButton_.set_label(gettext("Cancel"));
+    cancelScanButton_.set_halign(Gtk::ALIGN_CENTER);
+    cancelScanButton_.signal_clicked().connect([this]() {
+        if (onCancelScan) {
+            onCancelScan();
+        }
+    });
+    scanningBox_.pack_start(cancelScanButton_, Gtk::PACK_SHRINK);
 }
 
 void CenterPanel::buildInfoView()
@@ -96,7 +122,16 @@ void CenterPanel::buildInfoView()
 
 void CenterPanel::showEmpty()
 {
+    emptyLabel_.show();
+    spinner_.stop();
     stack_.set_visible_child("empty");
+}
+
+void CenterPanel::showScanning()
+{
+    emptyLabel_.hide();
+    spinner_.start();
+    stack_.set_visible_child("scanning");
 }
 
 void CenterPanel::showSeries(const model::Series& series)

@@ -203,3 +203,6 @@ msgstr "Reinicio requerido"
 
 msgid "The language change will take effect after restarting the application."
 msgstr "El cambio de idioma se aplicará al reiniciar la aplicación."
+
+msgid "Scanning..."
+msgstr "Escaneando..."

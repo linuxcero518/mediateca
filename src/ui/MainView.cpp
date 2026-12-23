@@ -69,6 +69,10 @@ MainView::MainView(Gtk::Window& window, app::Config& config)
         onAddToCopy(s, paths);
     };
 
+    centerPanel_.onCancelScan = [this]() {
+        scanCancel_.store(true);
+    };
+
     rightPanel_.onExclude = [this]() { onExclude(); };
     rightPanel_.onClearQueue = [this]() { onClearQueue(); };
     rightPanel_.onStartCopy = [this]() { onStartCopy(); };
@@ -127,6 +131,8 @@ void MainView::scanAsync()
     }
     scanning_.store(true);
     scanCancel_.store(false);
+
+    centerPanel_.showScanning();
 
     std::thread([this]() {
         core::Scanner scanner;
@@ -217,7 +223,7 @@ void MainView::onStartCopy()
 {
     const auto dest = rightPanel_.selectedDeviceMountPoint();
     if (dest.empty()) {
-        Gtk::MessageDialog dlg(window_, "Select a destination device first",
+        Gtk::MessageDialog dlg(window_, gettext("Select a destination device first"),
                                false, Gtk::MESSAGE_WARNING, Gtk::BUTTONS_OK, true);
         dlg.run();
         return;

@@ -88,3 +88,9 @@ if(MEDIATECA_SOURCES)
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
             RENAME mediateca.png)
 endif()
+
+# --- Tests (optional, not built by default) ---
+option(MEDIATECA_BUILD_TESTS "Build unit tests" OFF)
+if(MEDIATECA_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

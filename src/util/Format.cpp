@@ -23,10 +23,8 @@ std::string formatSize(std::uintmax_t bytes)
 
     std::ostringstream oss;
     if (idx == 0) {
-        // Whole bytes, no decimals.
         oss << bytes << ' ' << units[idx];
     } else {
-        // One decimal for the rest of the units.
         oss << std::fixed << std::setprecision(1) << value << ' ' << units[idx];
     }
     return oss.str();
@@ -37,12 +35,14 @@ std::string formatPrice(double price, const std::string& currency)
     std::ostringstream oss;
     oss << currency;
 
-    // If the price is an integer, no decimals; otherwise, two decimals.
-    const double rounded = std::round(price);
-    if (std::fabs(price - rounded) < 1e-9) {
-        oss << static_cast<long long>(rounded);
+    // Round to 2 decimals with a small epsilon to avoid binary floating-point
+    // surprises (e.g. 15.555 stored as 15.554999...).
+    const double rounded = std::round(price * 100.0 + 1e-9) / 100.0;
+    const double roundedInt = std::round(rounded);
+    if (std::fabs(rounded - roundedInt) < 1e-9) {
+        oss << static_cast<long long>(roundedInt);
     } else {
-        oss << std::fixed << std::setprecision(2) << price;
+        oss << std::fixed << std::setprecision(2) << rounded;
     }
     return oss.str();
 }

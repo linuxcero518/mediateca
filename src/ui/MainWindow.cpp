@@ -159,11 +159,13 @@ void MainWindow::onSettingsBack()
 
 void MainWindow::onSettingsApplied()
 {
-    resize(config_.window.width, config_.window.height);
-    if (config_.window.maximized) {
-        maximize();
-    } else {
-        unmaximize();
+    if (settingsView_->windowSettingsChanged()) {
+        resize(config_.window.width, config_.window.height);
+        if (config_.window.maximized) {
+            maximize();
+        } else {
+            unmaximize();
+        }
     }
     mainView_->startInitialScan();
 }
@@ -172,14 +174,17 @@ void MainWindow::onRequestCopyView(const std::vector<std::string>& seriesNames)
 {
     (void)seriesNames;
 
-    // Build the file list (name + size) for the CopyView.
-    std::vector<std::pair<std::string, std::uintmax_t>> files;
+    std::vector<CopyFileEntry> files;
     for (const auto& item : mainView_->queue().items()) {
         for (const auto& f : item.files) {
             if (mainView_->queue().isExcluded(f)) {
                 continue;
             }
-            files.emplace_back(f.name, f.sizeBytes);
+            CopyFileEntry e;
+            e.name = f.name;
+            e.path = f.path;
+            e.sizeBytes = f.sizeBytes;
+            files.push_back(std::move(e));
         }
     }
 

@@ -1,1 +1,32 @@
-build
+# Build
+build/
+build-*/
+cmake-build-*/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Binarios / objetos
+*.o
+*.obj
+*.exe
+*.out
+mediateca
+
+# Editores / IDE
+.vscode/
+.idea/
+*.swp
+*~
+*.sublime-project
+*.sublime-workspace
+compile_commands.json
+
+# Sistema
+.DS_Store
+Thumbs.db

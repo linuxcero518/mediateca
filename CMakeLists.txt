@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Generates compile_commands.json for clangd and other language servers.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # --- Compiler options ---
 if(MSVC)
     add_compile_options(/W4)
@@ -12,15 +15,16 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-# --- Dependencies (Linux: pkg-config; Windows MSYS2: pkg-config; vcpkg: find_package) ---
+# --- Dependencies ---
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
     pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-3.0)
     pkg_check_modules(GIOMM REQUIRED IMPORTED_TARGET giomm-2.4)
     pkg_check_modules(GLIBMM REQUIRED IMPORTED_TARGET glibmm-2.4)
+    pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
 endif()
 
-# --- Sources: everything under src/ except main.cpp ---
+# --- Sources ---
 file(GLOB_RECURSE MEDIATECA_LIB_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
@@ -45,13 +49,14 @@ if(MEDIATECA_SOURCES)
         PkgConfig::GTKMM
         PkgConfig::GIOMM
         PkgConfig::GLIBMM
+        PkgConfig::GSTREAMER
     )
 
     if(WIN32)
         target_link_libraries(mediateca PRIVATE winmm)
     endif()
 
-    # --- Translations (gettext) ---
+    # --- Translations ---
     find_package(Gettext QUIET)
     if(GETTEXT_FOUND)
         file(GLOB PO_FILES "${CMAKE_CURRENT_SOURCE_DIR}/po/*.po")
@@ -81,7 +86,6 @@ if(MEDIATECA_SOURCES)
                 DESTINATION ${CMAKE_INSTALL_DATADIR}/locale)
     endif()
 
-    # --- Desktop entry and icon ---
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/mediateca.desktop"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/logo.png"
@@ -89,7 +93,7 @@ if(MEDIATECA_SOURCES)
             RENAME mediateca.png)
 endif()
 
-# --- Tests (optional, not built by default) ---
+# --- Tests ---
 option(MEDIATECA_BUILD_TESTS "Build unit tests" OFF)
 if(MEDIATECA_BUILD_TESTS)
     add_subdirectory(tests)

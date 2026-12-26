@@ -5,6 +5,7 @@
 
 #include <libintl.h>
 
+#include "core/ThumbnailCache.hpp"
 #include "util/Format.hpp"
 
 namespace mediateca::ui {
@@ -90,7 +91,7 @@ CopyView::CopyView()
     pack_start(*buttons, Gtk::PACK_SHRINK);
 }
 
-void CopyView::start(const std::vector<std::pair<std::string, std::uintmax_t>>& files)
+void CopyView::start(const std::vector<CopyFileEntry>& files)
 {
     pending_ = files;
     copied_.clear();
@@ -143,7 +144,7 @@ void CopyView::updateProgress(std::uintmax_t bytesCopied, std::uintmax_t bytesTo
 void CopyView::markFileCopied(const std::string& fileName)
 {
     auto it = std::find_if(pending_.begin(), pending_.end(),
-                           [&](const auto& p) { return p.first == fileName; });
+                           [&](const CopyFileEntry& e) { return e.name == fileName; });
     if (it != pending_.end()) {
         copied_.push_back(*it);
         pending_.erase(it);
@@ -162,6 +163,18 @@ void CopyView::setCloseEnabled(bool enabled)
     closeButton_.set_sensitive(enabled);
 }
 
+void CopyView::attachIcon(Gtk::Box* row, const CopyFileEntry& entry)
+{
+    auto* icon = Gtk::manage(new Gtk::Image());
+    auto cached = core::ThumbnailCache::instance().get(entry.path);
+    if (cached) {
+        icon->set(*cached);
+    } else {
+        icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
+    }
+    row->pack_start(*icon, Gtk::PACK_SHRINK);
+}
+
 void CopyView::rebuildCopyingList()
 {
     for (auto* child : copyingList_.get_children()) {
@@ -169,13 +182,11 @@ void CopyView::rebuildCopyingList()
     }
     for (const auto& entry : pending_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
-        auto* icon = Gtk::manage(new Gtk::Image());
-        icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
-        row->pack_start(*icon, Gtk::PACK_SHRINK);
-        auto* label = Gtk::manage(new Gtk::Label(entry.first));
+        attachIcon(row, entry);
+        auto* label = Gtk::manage(new Gtk::Label(entry.name));
         label->set_halign(Gtk::ALIGN_START);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
-        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.second)));
+        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.sizeBytes)));
         row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copyingList_.append(*row);
     }
@@ -189,13 +200,11 @@ void CopyView::rebuildCopiedList()
     }
     for (const auto& entry : copied_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
-        auto* icon = Gtk::manage(new Gtk::Image());
-        icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
-        row->pack_start(*icon, Gtk::PACK_SHRINK);
-        auto* label = Gtk::manage(new Gtk::Label(entry.first));
+        attachIcon(row, entry);
+        auto* label = Gtk::manage(new Gtk::Label(entry.name));
         label->set_halign(Gtk::ALIGN_START);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
-        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.second)));
+        auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.sizeBytes)));
         row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copiedList_.append(*row);
     }

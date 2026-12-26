@@ -25,6 +25,9 @@ public:
 
     void reload();
 
+    // Returns true if the last Apply changed window size or maximized state.
+    bool windowSettingsChanged() const { return windowSettingsChanged_; }
+
     std::function<void()> onBack;
     std::function<void()> onApplied;
 
@@ -40,6 +43,7 @@ private:
     void applyPrices();
 
     app::Config& config_;
+    bool windowSettingsChanged_ = false;
 
     Gtk::Box contentBox_{Gtk::ORIENTATION_HORIZONTAL, 6};
     Gtk::Box selectorBox_{Gtk::ORIENTATION_VERTICAL, 6};

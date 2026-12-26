@@ -3,6 +3,8 @@
 #include <gtkmm/window.h>
 #include <filesystem>
 
+#include "core/ThumbnailCache.hpp"
+#include "core/Thumbnailer.hpp"
 #include "ui/MainWindow.hpp"
 
 namespace mediateca::app {
@@ -18,18 +20,15 @@ void trySetIconFromFile(const std::filesystem::path& path)
     try {
         Gtk::Window::set_default_icon_from_file(path.string());
     } catch (const Glib::Error&) {
-        // Ignore: icon is optional.
     }
 }
 
 void loadDefaultIcon()
 {
-    // Installed locations only (no development paths).
     const std::filesystem::path candidates[] = {
         "/usr/share/icons/hicolor/256x256/apps/mediateca.png",
         "/usr/local/share/icons/hicolor/256x256/apps/mediateca.png",
     };
-
     for (const auto& c : candidates) {
         std::error_code ec;
         if (std::filesystem::exists(c, ec)) {
@@ -37,8 +36,6 @@ void loadDefaultIcon()
             return;
         }
     }
-
-    // Fallback: resolve by icon name from the installed theme.
     Gtk::Window::set_default_icon_name("mediateca");
 }
 
@@ -54,9 +51,15 @@ Application::Application()
 {
 }
 
+Application::~Application()
+{
+    core::ThumbnailCache::instance().clear();
+}
+
 void Application::on_startup()
 {
     Gtk::Application::on_startup();
+    core::Thumbnailer::init();
     loadDefaultIcon();
     config_ = Config::loadDefault();
 }

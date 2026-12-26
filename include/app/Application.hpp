@@ -6,12 +6,12 @@
 
 namespace mediateca::app {
 
-// Gtk::Application subclass. Owns the Config and creates the main window.
 class Application : public Gtk::Application {
 public:
     static Glib::RefPtr<Application> create();
 
     Application();
+    ~Application() override;
 
 protected:
     void on_startup() override;

@@ -76,6 +76,7 @@ SettingsView::SettingsView(app::Config& config)
 
 void SettingsView::reload()
 {
+    windowSettingsChanged_ = false;
     widthSpin_.set_value(config_.window.width);
     heightSpin_.set_value(config_.window.height);
     maximizedCheck_.set_active(config_.window.maximized);
@@ -280,9 +281,18 @@ void SettingsView::applyGeneral()
     const std::string oldLanguage = config_.language;
     const std::string newLanguage = languageCombo_.get_active_id();
 
-    config_.window.width = widthSpin_.get_value_as_int();
-    config_.window.height = heightSpin_.get_value_as_int();
-    config_.window.maximized = maximizedCheck_.get_active();
+    const int newWidth = widthSpin_.get_value_as_int();
+    const int newHeight = heightSpin_.get_value_as_int();
+    const bool newMaximized = maximizedCheck_.get_active();
+
+    windowSettingsChanged_ =
+        (newWidth != config_.window.width)
+        || (newHeight != config_.window.height)
+        || (newMaximized != config_.window.maximized);
+
+    config_.window.width = newWidth;
+    config_.window.height = newHeight;
+    config_.window.maximized = newMaximized;
     config_.language = newLanguage;
 
     if (config_.saveDefault()) {
@@ -297,6 +307,7 @@ void SettingsView::applyGeneral()
 
 void SettingsView::applyRoots()
 {
+    windowSettingsChanged_ = false;
     config_.roots = rootsDraft_;
     if (config_.saveDefault()) {
         if (onApplied) {
@@ -307,6 +318,7 @@ void SettingsView::applyRoots()
 
 void SettingsView::applyPrices()
 {
+    windowSettingsChanged_ = false;
     config_.currency = currencyEntry_.get_text();
     config_.priceTable = pricesDraft_;
     config_.normalize();

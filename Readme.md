@@ -34,14 +34,14 @@ sudo apt install build-essential cmake pkg-config libgtkmm-3.0-dev gettext
 
 ### Windows (MSYS2 / MinGW-w64)
 
-``` batch
+```batch
 pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake \
           mingw-w64-x86_64-pkg-config mingw-w64-x86_64-gtkmm3 gettext
 ```
 
 ## Compilación
 
-``` bash
+```bash
 mkdir build && cd build
 cmake -DCMAKE_INSTALL_PREFIX=/usr ..
 make -j2
@@ -49,7 +49,7 @@ make -j2
 
 ## Instalación
 
-``` bash
+```bash
 make install DESTDIR=$(FAKEROOT)
 
 El prefijo de instalación se controla con la variable estándar de CMake

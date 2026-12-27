@@ -1,9 +1,11 @@
 #include <catch2/catch.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 
 #include "core/CopyManager.hpp"
 #include "model/CopyQueue.hpp"
@@ -26,6 +28,18 @@ void writeFile(const std::filesystem::path& p, const std::string& content)
 {
     std::ofstream out(p, std::ios::binary);
     out << content;
+}
+
+void writeLargeFile(const std::filesystem::path& p, std::size_t sizeBytes)
+{
+    std::ofstream out(p, std::ios::binary);
+    std::string chunk(1024 * 1024, 'A'); // 1 MB of 'A'
+    std::size_t written = 0;
+    while (written < sizeBytes) {
+        const std::size_t toWrite = std::min(chunk.size(), sizeBytes - written);
+        out.write(chunk.data(), static_cast<std::streamsize>(toWrite));
+        written += toWrite;
+    }
 }
 
 std::string readFile(const std::filesystem::path& p)
@@ -84,6 +98,47 @@ TEST_CASE("CopyManager cancels and cleans up copied files", "[copy]")
     std::atomic<bool> cancel{true};
     CopyManager mgr;
     const auto status = mgr.run(q, dst, nullptr, nullptr, &cancel);
+
+    REQUIRE(status == CopyStatus::Cancelled);
+    REQUIRE_FALSE(std::filesystem::exists(dst / "Serie1"));
+}
+
+TEST_CASE("CopyManager cancels mid-file and cleans up partial file", "[copy]")
+{
+    const auto src = makeTempDir("cancel_mid_src");
+    const auto dst = makeTempDir("cancel_mid_dst");
+    std::filesystem::create_directories(src / "Serie1");
+
+    // 64 MB file so the copy goes through many 1 MB chunks.
+    const std::size_t fileSize = 64 * 1024 * 1024;
+    writeLargeFile(src / "Serie1" / "big.mp4", fileSize);
+
+    CopyQueue q;
+    QueueFile f;
+    f.name = "big.mp4";
+    f.path = src / "Serie1" / "big.mp4";
+    f.sizeBytes = fileSize;
+    q.addFile("Serie1", src / "Serie1", f);
+
+    std::atomic<bool> cancel{false};
+    CopyStatus status = CopyStatus::Completed;
+
+    std::thread worker([&]() {
+        CopyManager mgr;
+        status = mgr.run(q, dst, nullptr, nullptr, &cancel);
+    });
+
+    // Wait until the destination file starts to exist, then cancel.
+    const auto destFile = dst / "Serie1" / "big.mp4";
+    for (int i = 0; i < 5000; ++i) {
+        if (std::filesystem::exists(destFile)) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    cancel.store(true);
+
+    worker.join();
 
     REQUIRE(status == CopyStatus::Cancelled);
     REQUIRE_FALSE(std::filesystem::exists(dst / "Serie1"));

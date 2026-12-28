@@ -8,7 +8,6 @@
 
 #include <libintl.h>
 
-#include "core/Devices.hpp"
 #include "model/PriceCalculator.hpp"
 #include "ui/Dialogs.hpp"
 #include "util/Format.hpp"
@@ -254,9 +253,7 @@ void MainWindow::onCopyFinished(core::CopyStatus status)
                                Gtk::MESSAGE_INFO, Gtk::BUTTONS_OK, true);
         dlg.run();
     } else {
-        Gtk::MessageDialog dlg(*this, gettext("Copy failed"), false,
-                               Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.run();
+        showCopyError(status, lastProgress_.lastErrorPath.string());
     }
 
     mainView_->clearQueue();
@@ -264,6 +261,40 @@ void MainWindow::onCopyFinished(core::CopyStatus status)
     stack_.set_visible_child(*mainView_);
     settingsButton_->set_visible(true);
     backButton_->set_visible(false);
+}
+
+void MainWindow::showCopyError(core::CopyStatus status, const std::string& path)
+{
+    std::string title;
+    std::string message;
+
+    switch (status) {
+    case core::CopyStatus::ErrorNotFound:
+        title = gettext("File not found");
+        message = gettext("A file could not be found during the copy:");
+        break;
+    case core::CopyStatus::ErrorPermission:
+        title = gettext("Permission denied");
+        message = gettext("Permission was denied while copying:");
+        break;
+    case core::CopyStatus::ErrorNoSpace:
+        title = gettext("No space left on device");
+        message = gettext("The destination device ran out of space while copying:");
+        break;
+    default:
+        title = gettext("Copy failed");
+        message = gettext("An error occurred while copying:");
+        break;
+    }
+
+    Gtk::MessageDialog dlg(*this, title, false,
+                           Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
+    if (!path.empty()) {
+        dlg.set_secondary_text(message + "\n" + path);
+    } else {
+        dlg.set_secondary_text(message);
+    }
+    dlg.run();
 }
 
 void MainWindow::onCopyCancelRequested()

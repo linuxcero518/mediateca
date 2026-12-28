@@ -39,6 +39,8 @@ private:
     void onCopyCancelRequested();
     void onCopyCloseRequested();
 
+    void showCopyError(core::CopyStatus status, const std::string& path);
+
     bool requestOverwriteOnMainThread(const std::filesystem::path& destination);
 
     app::Config& config_;

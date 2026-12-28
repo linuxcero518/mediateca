@@ -1,12 +1,10 @@
 #pragma once
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
-#include <vector>
 
 #include "model/CopyQueue.hpp"
 
@@ -15,6 +13,9 @@ namespace mediateca::core {
 enum class CopyStatus {
     Completed,
     Cancelled,
+    ErrorNotFound,
+    ErrorPermission,
+    ErrorNoSpace,
     Error
 };
 
@@ -29,6 +30,8 @@ struct CopyProgress {
     std::uintmax_t bytesTotal = 0;
     double bytesPerSecond = 0.0;
     double etaSeconds = 0.0;
+    std::string lastError;
+    std::filesystem::path lastErrorPath;
 };
 
 using CopyProgressCallback = std::function<void(const CopyProgress&)>;

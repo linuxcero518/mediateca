@@ -206,3 +206,24 @@ msgstr "El cambio de idioma se aplicará al reiniciar la aplicación."
 
 msgid "Scanning..."
 msgstr "Escaneando..."
+
+msgid "File not found"
+msgstr "Archivo no encontrado"
+
+msgid "A file could not be found during the copy:"
+msgstr "No se pudo encontrar un archivo durante la copia:"
+
+msgid "Permission denied"
+msgstr "Permiso denegado"
+
+msgid "Permission was denied while copying:"
+msgstr "Se denegó el permiso durante la copia:"
+
+msgid "No space left on device"
+msgstr "No queda espacio en el dispositivo"
+
+msgid "The destination device ran out of space while copying:"
+msgstr "El dispositivo de destino se quedó sin espacio durante la copia:"
+
+msgid "An error occurred while copying:"
+msgstr "Ocurrió un error durante la copia:"

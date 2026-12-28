@@ -1,7 +1,9 @@
 #include "core/CopyManager.hpp"
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
+#include <cstring>
 #include <fstream>
 #include <system_error>
 
@@ -20,6 +22,34 @@ void cleanupCopied(const std::vector<std::filesystem::path>& createdPaths)
         std::filesystem::remove_all(*it, ec);
         ec.clear();
     }
+}
+
+CopyStatus classifyError(const std::error_code& ec)
+{
+    if (ec == std::errc::no_such_file_or_directory) {
+        return CopyStatus::ErrorNotFound;
+    }
+    if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted) {
+        return CopyStatus::ErrorPermission;
+    }
+    if (ec == std::errc::no_space_on_device || ec == std::errc::file_too_large) {
+        return CopyStatus::ErrorNoSpace;
+    }
+    return CopyStatus::Error;
+}
+
+CopyStatus classifyErrno(int err)
+{
+    if (err == ENOENT) {
+        return CopyStatus::ErrorNotFound;
+    }
+    if (err == EACCES || err == EPERM) {
+        return CopyStatus::ErrorPermission;
+    }
+    if (err == ENOSPC || err == EFBIG) {
+        return CopyStatus::ErrorNoSpace;
+    }
+    return CopyStatus::Error;
 }
 
 } // namespace
@@ -135,8 +165,11 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
         const auto destDir = pf.dest.parent_path();
         std::filesystem::create_directories(destDir, ec);
         if (ec) {
+            progress.lastErrorPath = destDir;
+            progress.lastError = ec.message();
+            emitProgress(true);
             cleanupCopied(createdPaths);
-            return CopyStatus::Error;
+            return classifyError(ec);
         }
 
         const auto seriesDest = destination / pf.seriesName;
@@ -146,7 +179,6 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
 
         progress.currentFile = pf.dest.filename().string();
 
-        // Report current file before starting its copy.
         emitProgress(true);
 
         if (std::filesystem::exists(pf.dest, ec) && !ec) {
@@ -163,12 +195,25 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
             ec.clear();
         }
 
-        // Copy file in chunks so we can report progress and check cancel.
         std::ifstream in(pf.source, std::ios::binary);
-        std::ofstream out(pf.dest, std::ios::binary | std::ios::trunc);
-        if (!in || !out) {
+        if (!in) {
+            const int err = errno;
+            progress.lastErrorPath = pf.source;
+            progress.lastError = std::strerror(err);
+            emitProgress(true);
             cleanupCopied(createdPaths);
-            return CopyStatus::Error;
+            return classifyErrno(err);
+        }
+
+        std::ofstream out(pf.dest, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            const int err = errno;
+            in.close();
+            progress.lastErrorPath = pf.dest;
+            progress.lastError = std::strerror(err);
+            emitProgress(true);
+            cleanupCopied(createdPaths);
+            return classifyErrno(err);
         }
 
         std::vector<char> buffer(kChunkSize);
@@ -185,10 +230,14 @@ CopyStatus CopyManager::run(const model::CopyQueue& queue,
             }
             out.write(buffer.data(), readBytes);
             if (!out) {
+                const int err = errno;
                 in.close();
                 out.close();
+                progress.lastErrorPath = pf.dest;
+                progress.lastError = std::strerror(err);
+                emitProgress(true);
                 cleanupCopied(createdPaths);
-                return CopyStatus::Error;
+                return classifyErrno(err);
             }
             bytesCopied += static_cast<std::uintmax_t>(readBytes);
             progress.bytesCopied = bytesCopied;

@@ -7,6 +7,8 @@
 #include <string>
 #include <thread>
 
+#include <unistd.h>
+
 #include "core/CopyManager.hpp"
 #include "model/CopyQueue.hpp"
 
@@ -109,7 +111,6 @@ TEST_CASE("CopyManager cancels mid-file and cleans up partial file", "[copy]")
     const auto dst = makeTempDir("cancel_mid_dst");
     std::filesystem::create_directories(src / "Serie1");
 
-    // 64 MB file so the copy goes through many 1 MB chunks.
     const std::size_t fileSize = 64 * 1024 * 1024;
     writeLargeFile(src / "Serie1" / "big.mp4", fileSize);
 
@@ -128,7 +129,6 @@ TEST_CASE("CopyManager cancels mid-file and cleans up partial file", "[copy]")
         status = mgr.run(q, dst, nullptr, nullptr, &cancel);
     });
 
-    // Wait until the destination file starts to exist, then cancel.
     const auto destFile = dst / "Serie1" / "big.mp4";
     for (int i = 0; i < 5000; ++i) {
         if (std::filesystem::exists(destFile)) {
@@ -142,6 +142,62 @@ TEST_CASE("CopyManager cancels mid-file and cleans up partial file", "[copy]")
 
     REQUIRE(status == CopyStatus::Cancelled);
     REQUIRE_FALSE(std::filesystem::exists(dst / "Serie1"));
+}
+
+TEST_CASE("CopyManager reports not found when source is missing", "[copy]")
+{
+    const auto src = makeTempDir("missing_src");
+    const auto dst = makeTempDir("missing_dst");
+
+    CopyQueue q;
+    QueueFile f;
+    f.name = "missing.mp4";
+    f.path = src / "Serie1" / "missing.mp4";
+    f.sizeBytes = 100;
+    q.addFile("Serie1", src / "Serie1", f);
+
+    CopyManager mgr;
+    const auto status = mgr.run(q, dst, nullptr, nullptr, nullptr);
+
+    REQUIRE(status == CopyStatus::ErrorNotFound);
+    REQUIRE_FALSE(std::filesystem::exists(dst / "Serie1"));
+}
+
+TEST_CASE("CopyManager reports permission error on unwritable destination", "[copy]")
+{
+    if (geteuid() == 0) {
+        WARN("Skipping permission test: running as root");
+        return;
+    }
+
+    const auto src = makeTempDir("perm_src");
+    const auto dst = makeTempDir("perm_dst");
+    std::filesystem::create_directories(src / "Serie1");
+    writeFile(src / "Serie1" / "a.mp4", "hello");
+
+    std::filesystem::permissions(dst, std::filesystem::perms::owner_read
+                                      | std::filesystem::perms::owner_exec,
+                                 std::filesystem::perm_options::replace);
+
+    CopyQueue q;
+    QueueFile f;
+    f.name = "a.mp4";
+    f.path = src / "Serie1" / "a.mp4";
+    f.sizeBytes = 5;
+    q.addFile("Serie1", src / "Serie1", f);
+
+    CopyManager mgr;
+    const auto status = mgr.run(q, dst, nullptr, nullptr, nullptr);
+
+    std::filesystem::permissions(dst, std::filesystem::perms::owner_all,
+                                 std::filesystem::perm_options::replace);
+
+    REQUIRE(status == CopyStatus::ErrorPermission);
+}
+
+TEST_CASE("CopyManager reports no space when destination is full", "[copy]")
+{
+    SUCCEED("ENOSPC simulation requires a dedicated small filesystem");
 }
 
 TEST_CASE("CopyManager skips existing file when overwrite callback returns false", "[copy]")

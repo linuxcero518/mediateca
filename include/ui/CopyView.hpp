@@ -8,10 +8,17 @@
 #include <gtkmm/progressbar.h>
 #include <gtkmm/scrolledwindow.h>
 
+#include <glibmm/dispatcher.h>
+
+#include <atomic>
+#include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace mediateca::ui {
@@ -25,6 +32,7 @@ struct CopyFileEntry {
 class CopyView : public Gtk::Box {
 public:
     CopyView();
+    ~CopyView() override;
 
     void start(const std::vector<CopyFileEntry>& files);
 
@@ -44,9 +52,17 @@ public:
     std::function<void()> onClose;
 
 private:
+    struct RowWidgets {
+        Gtk::Image* icon = nullptr;
+        Gtk::Label* nameLabel = nullptr;
+    };
+
     void rebuildCopyingList();
     void rebuildCopiedList();
-    void attachIcon(Gtk::Box* row, const CopyFileEntry& entry);
+    void attachIcon(Gtk::Box* row, const CopyFileEntry& entry, RowWidgets& out);
+    void enqueueThumbnail(const std::filesystem::path& path);
+    void workerLoop();
+    void stopWorker();
 
     Gtk::ProgressBar progressBar_;
     Gtk::Label currentLabel_;
@@ -69,6 +85,19 @@ private:
 
     std::vector<CopyFileEntry> pending_;
     std::vector<CopyFileEntry> copied_;
+    std::vector<RowWidgets> copyingRows_;
+    std::vector<RowWidgets> copiedRows_;
+
+    // Thumbnail worker.
+    std::thread worker_;
+    std::mutex workerMutex_;
+    std::condition_variable workerCv_;
+    std::deque<std::filesystem::path> queue_;
+    std::atomic<bool> stop_{false};
+
+    Glib::Dispatcher thumbReady_;
+    std::pair<std::string, Glib::RefPtr<Gdk::Pixbuf>> lastThumb_;
+    std::mutex thumbMutex_;
 };
 
 } // namespace mediateca::ui

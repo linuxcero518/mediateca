@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <system_error>
 
+#include <gdkmm/pixbuf.h>
 #include <libintl.h>
 
 #include "core/ThumbnailCache.hpp"
+#include "core/Thumbnailer.hpp"
 #include "util/Format.hpp"
 
 namespace mediateca::ui {
@@ -89,12 +92,98 @@ CopyView::CopyView()
     });
     buttons->pack_end(closeButton_, Gtk::PACK_SHRINK);
     pack_start(*buttons, Gtk::PACK_SHRINK);
+
+    worker_ = std::thread([this]() { workerLoop(); });
+
+    thumbReady_.connect([this]() {
+        Glib::RefPtr<Gdk::Pixbuf> pixbuf;
+        std::string key;
+        {
+            std::lock_guard<std::mutex> lock(thumbMutex_);
+            key = lastThumb_.first;
+            pixbuf = lastThumb_.second;
+        }
+        if (!pixbuf) {
+            return;
+        }
+        for (std::size_t i = 0; i < pending_.size(); ++i) {
+            if (pending_[i].path.string() == key && copyingRows_[i].icon) {
+                copyingRows_[i].icon->set(pixbuf);
+            }
+        }
+        for (std::size_t i = 0; i < copied_.size(); ++i) {
+            if (copied_[i].path.string() == key && copiedRows_[i].icon) {
+                copiedRows_[i].icon->set(pixbuf);
+            }
+        }
+    });
+}
+
+CopyView::~CopyView()
+{
+    stopWorker();
+}
+
+void CopyView::stopWorker()
+{
+    stop_.store(true);
+    workerCv_.notify_all();
+    if (worker_.joinable()) {
+        worker_.join();
+    }
+}
+
+void CopyView::workerLoop()
+{
+    while (true) {
+        std::filesystem::path task;
+        {
+            std::unique_lock<std::mutex> lock(workerMutex_);
+            workerCv_.wait(lock, [this]() {
+                return stop_.load() || !queue_.empty();
+            });
+            if (stop_.load() && queue_.empty()) {
+                return;
+            }
+            task = queue_.front();
+            queue_.pop_front();
+        }
+
+        auto pixbuf = core::Thumbnailer::generate(task, 64);
+        if (pixbuf) {
+            core::ThumbnailCache::instance().put(task, *pixbuf);
+            {
+                std::lock_guard<std::mutex> lock(thumbMutex_);
+                lastThumb_ = {task.string(), *pixbuf};
+            }
+            thumbReady_.emit();
+        } else {
+            core::ThumbnailCache::instance().markFailed(task);
+        }
+    }
+}
+
+void CopyView::enqueueThumbnail(const std::filesystem::path& path)
+{
+    if (core::ThumbnailCache::instance().isFailed(path)) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(workerMutex_);
+    for (const auto& p : queue_) {
+        if (p == path) {
+            return;
+        }
+    }
+    queue_.push_back(path);
+    workerCv_.notify_one();
 }
 
 void CopyView::start(const std::vector<CopyFileEntry>& files)
 {
     pending_ = files;
     copied_.clear();
+    copyingRows_.clear();
+    copiedRows_.clear();
 
     progressBar_.set_fraction(0.0);
     progressBar_.set_text("0%");
@@ -163,7 +252,7 @@ void CopyView::setCloseEnabled(bool enabled)
     closeButton_.set_sensitive(enabled);
 }
 
-void CopyView::attachIcon(Gtk::Box* row, const CopyFileEntry& entry)
+void CopyView::attachIcon(Gtk::Box* row, const CopyFileEntry& entry, RowWidgets& out)
 {
     auto* icon = Gtk::manage(new Gtk::Image());
     auto cached = core::ThumbnailCache::instance().get(entry.path);
@@ -171,8 +260,11 @@ void CopyView::attachIcon(Gtk::Box* row, const CopyFileEntry& entry)
         icon->set(*cached);
     } else {
         icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
+        icon->set_pixel_size(64);
+        enqueueThumbnail(entry.path);
     }
     row->pack_start(*icon, Gtk::PACK_SHRINK);
+    out.icon = icon;
 }
 
 void CopyView::rebuildCopyingList()
@@ -180,15 +272,20 @@ void CopyView::rebuildCopyingList()
     for (auto* child : copyingList_.get_children()) {
         copyingList_.remove(*child);
     }
+    copyingRows_.clear();
+
     for (const auto& entry : pending_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
-        attachIcon(row, entry);
+        RowWidgets widgets;
+        attachIcon(row, entry, widgets);
         auto* label = Gtk::manage(new Gtk::Label(entry.name));
         label->set_halign(Gtk::ALIGN_START);
+        label->set_xalign(0.0);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
         auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.sizeBytes)));
         row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copyingList_.append(*row);
+        copyingRows_.push_back(widgets);
     }
     copyingList_.show_all();
 }
@@ -198,15 +295,20 @@ void CopyView::rebuildCopiedList()
     for (auto* child : copiedList_.get_children()) {
         copiedList_.remove(*child);
     }
+    copiedRows_.clear();
+
     for (const auto& entry : copied_) {
         auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
-        attachIcon(row, entry);
+        RowWidgets widgets;
+        attachIcon(row, entry, widgets);
         auto* label = Gtk::manage(new Gtk::Label(entry.name));
         label->set_halign(Gtk::ALIGN_START);
+        label->set_xalign(0.0);
         row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
         auto* sizeLabel = Gtk::manage(new Gtk::Label(util::formatSize(entry.sizeBytes)));
         row->pack_start(*sizeLabel, Gtk::PACK_SHRINK);
         copiedList_.append(*row);
+        copiedRows_.push_back(widgets);
     }
     copiedList_.show_all();
 }

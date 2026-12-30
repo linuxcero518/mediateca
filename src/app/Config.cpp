@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <system_error>
 
@@ -13,16 +14,33 @@ namespace {
 
 using nlohmann::json;
 
+#if !defined(MEDIATECA_RUN_IN_PLACE)
 std::string env(const char* name)
 {
     const char* v = std::getenv(name);
     return v ? std::string(v) : std::string();
 }
+#endif
+
+#if defined(MEDIATECA_RUN_IN_PLACE)
+std::filesystem::path executableDir()
+{
+    std::error_code ec;
+    auto p = std::filesystem::canonical("/proc/self/exe", ec);
+    if (!ec) {
+        return p.parent_path();
+    }
+    return std::filesystem::current_path();
+}
+#endif
 
 } // namespace
 
 std::filesystem::path Config::defaultPath()
 {
+#if defined(MEDIATECA_RUN_IN_PLACE)
+    return executableDir() / ".." / "share" / "mediateca" / "config.json";
+#else
 #if defined(_WIN32)
     const std::string appData = env("APPDATA");
     if (!appData.empty()) {
@@ -39,6 +57,7 @@ std::filesystem::path Config::defaultPath()
         return std::filesystem::path(home) / ".config" / "mediateca" / "config.json";
     }
     return std::filesystem::path("mediateca") / "config.json";
+#endif
 #endif
 }
 

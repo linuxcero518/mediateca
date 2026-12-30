@@ -11,6 +11,16 @@ namespace mediateca::app {
 
 namespace {
 
+std::filesystem::path executableDir()
+{
+    std::error_code ec;
+    auto p = std::filesystem::canonical("/proc/self/exe", ec);
+    if (!ec) {
+        return p.parent_path();
+    }
+    return std::filesystem::current_path();
+}
+
 void trySetIconFromFile(const std::filesystem::path& path)
 {
     std::error_code ec;
@@ -25,18 +35,11 @@ void trySetIconFromFile(const std::filesystem::path& path)
 
 void loadDefaultIcon()
 {
-    const std::filesystem::path candidates[] = {
-        "/usr/share/icons/hicolor/256x256/apps/mediateca.png",
-        "/usr/local/share/icons/hicolor/256x256/apps/mediateca.png",
-    };
-    for (const auto& c : candidates) {
-        std::error_code ec;
-        if (std::filesystem::exists(c, ec)) {
-            trySetIconFromFile(c);
-            return;
-        }
-    }
-    Gtk::Window::set_default_icon_name("mediateca");
+    const auto exeDir = executableDir();
+    // Layout: <prefix>/bin/mediateca and <prefix>/share/icons/hicolor/256x256/apps/mediateca.png
+    const auto iconPath = exeDir / ".." / "share" / "icons" / "hicolor"
+                          / "256x256" / "apps" / "mediateca.png";
+    trySetIconFromFile(iconPath);
 }
 
 } // namespace

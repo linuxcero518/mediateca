@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Generates compile_commands.json for clangd and other language servers.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # --- Compiler options ---
@@ -40,6 +39,10 @@ endif()
 if(MEDIATECA_SOURCES)
     add_executable(mediateca ${MEDIATECA_SOURCES})
 
+    set_target_properties(mediateca PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/local/bin"
+    )
+
     target_include_directories(mediateca PRIVATE
         include
         third_party
@@ -56,13 +59,19 @@ if(MEDIATECA_SOURCES)
         target_link_libraries(mediateca PRIVATE winmm)
     endif()
 
+    # --- Run in place (development mode) ---
+    option(MEDIATECA_RUN_IN_PLACE "Store runtime data in build/local/share/mediateca" OFF)
+    if(MEDIATECA_RUN_IN_PLACE)
+        target_compile_definitions(mediateca PRIVATE MEDIATECA_RUN_IN_PLACE)
+    endif()
+
     # --- Translations ---
     find_package(Gettext QUIET)
     if(GETTEXT_FOUND)
         file(GLOB PO_FILES "${CMAKE_CURRENT_SOURCE_DIR}/po/*.po")
         foreach(PO ${PO_FILES})
             get_filename_component(LANG ${PO} NAME_WE)
-            set(MO_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale/${LANG}/LC_MESSAGES")
+            set(MO_DIR "${CMAKE_BINARY_DIR}/local/share/mediateca/locale/${LANG}/LC_MESSAGES")
             set(MO_FILE "${MO_DIR}/mediateca.mo")
             add_custom_command(
                 OUTPUT ${MO_FILE}
@@ -77,20 +86,28 @@ if(MEDIATECA_SOURCES)
         add_dependencies(mediateca mediateca_translations)
     endif()
 
-    # --- Installation ---
-    include(GNUInstallDirs)
-    install(TARGETS mediateca RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    # --- Copy assets to local/ ---
+    add_custom_command(TARGET mediateca POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            "${CMAKE_BINARY_DIR}/local/share/applications"
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            "${CMAKE_BINARY_DIR}/local/share/icons/hicolor/256x256/apps"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/assets/mediateca.desktop"
+            "${CMAKE_BINARY_DIR}/local/share/applications/mediateca.desktop"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/assets/icons/logo.png"
+            "${CMAKE_BINARY_DIR}/local/share/icons/hicolor/256x256/apps/mediateca.png"
+        COMMENT "Copying assets to local/"
+    )
 
-    if(GETTEXT_FOUND)
-        install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/locale/"
-                DESTINATION ${CMAKE_INSTALL_DATADIR}/locale)
+    # --- Installation (only when not running in place) ---
+    if(NOT MEDIATECA_RUN_IN_PLACE)
+        include(GNUInstallDirs)
+        install(DIRECTORY "${CMAKE_BINARY_DIR}/local/"
+                DESTINATION "."
+                PATTERN "config.json" EXCLUDE)
     endif()
-
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/mediateca.desktop"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/logo.png"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
-            RENAME mediateca.png)
 endif()
 
 # --- Tests ---

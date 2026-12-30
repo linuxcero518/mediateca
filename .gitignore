@@ -3,6 +3,9 @@ build/
 build-*/
 cmake-build-*/
 
+# Local runtime data (MEDIATECA_RUN_IN_PLACE)
+local/
+
 # CMake
 CMakeCache.txt
 CMakeFiles/
@@ -17,6 +20,7 @@ Makefile
 *.exe
 *.out
 mediateca
+mediateca_tests
 
 # Editores / IDE
 .vscode/

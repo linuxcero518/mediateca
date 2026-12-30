@@ -22,8 +22,6 @@ std::filesystem::path executableDir(const char* argv0)
     return std::filesystem::current_path();
 }
 
-// Returns true if the given locale directory contains a mediateca.mo file
-// for at least one language.
 bool hasMediatecaMo(const std::filesystem::path& localeDir)
 {
     std::error_code ec;
@@ -46,21 +44,9 @@ bool hasMediatecaMo(const std::filesystem::path& localeDir)
 std::string findLocaleDir(const char* argv0)
 {
     const auto exeDir = executableDir(argv0);
-
-    const std::filesystem::path candidates[] = {
-        exeDir / "locale",                              // development: build/locale
-        exeDir / ".." / "share" / "locale",             // installed: <prefix>/share/locale
-        "/usr/share/locale",                            // system install with prefix /usr
-        "/usr/local/share/locale",                      // system install with prefix /usr/local
-    };
-
-    for (const auto& c : candidates) {
-        if (hasMediatecaMo(c)) {
-            return c.string();
-        }
-    }
-    // Fallback: use the standard system path.
-    return "/usr/share/locale";
+    // Layout: <prefix>/bin/mediateca and <prefix>/share/mediateca/locale/
+    const auto candidate = exeDir / ".." / "share" / "mediateca" / "locale";
+    return candidate.string();
 }
 
 } // namespace

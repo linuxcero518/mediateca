@@ -164,7 +164,7 @@ void CenterPanel::showSeries(const model::Series& series)
         std::ifstream in(*series.synopsis);
         std::string content((std::istreambuf_iterator<char>(in)),
                             std::istreambuf_iterator<char>());
-        synopsisLabel_.set_text(content);
+        synopsisLabel_.set_text(std::string(gettext("Description:")) + " " + content);
         synopsisLabel_.show();
     } else {
         synopsisLabel_.hide();

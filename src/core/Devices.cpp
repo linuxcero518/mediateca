@@ -1,6 +1,7 @@
 #include "core/Devices.hpp"
 
 #include <system_error>
+#include <string>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -78,6 +79,22 @@ std::uintmax_t statvfsField(const std::filesystem::path& mountPoint, bool freeSp
     return static_cast<std::uintmax_t>(st.f_blocks) * st.f_frsize;
 }
 
+// Returns true if the mount point looks like a removable device mount
+// (udisks2 mounts them under /media, /run/media or /mnt).
+bool isRemovableMountPoint(const std::string& path)
+{
+    if (path.find("/media/") != std::string::npos) {
+        return true;
+    }
+    if (path.find("/run/media/") != std::string::npos) {
+        return true;
+    }
+    if (path.find("/mnt/") != std::string::npos) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace
 
 std::uintmax_t freeSpaceAt(const std::filesystem::path& mountPoint)
@@ -104,17 +121,6 @@ std::vector<Device> listRemovableDevices()
             continue;
         }
 
-        auto volume = mount->get_volume();
-        if (!volume) {
-            continue;
-        }
-
-        // GVolume has no is_removable(); check the associated GDrive instead.
-        auto drive = volume->get_drive();
-        if (!drive || !drive->is_removable()) {
-            continue;
-        }
-
         const auto root = mount->get_root();
         if (!root) {
             continue;
@@ -125,8 +131,12 @@ std::vector<Device> listRemovableDevices()
             continue;
         }
 
+        if (!isRemovableMountPoint(mountPoint)) {
+            continue;
+        }
+
         Device dev;
-        dev.name = volume->get_name();
+        dev.name = mount->get_name();
         dev.mountPoint = std::filesystem::path(mountPoint);
         dev.freeBytes = freeSpaceAt(dev.mountPoint);
         dev.totalBytes = totalSpaceAt(dev.mountPoint);

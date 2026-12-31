@@ -32,8 +32,9 @@ public:
     std::vector<std::filesystem::path> roots;
     std::string currency = "$";
     std::vector<PriceEntry> priceTable;
+    double minPrice = 0.0; // Price for sizes below the first table entry (0 = use first entry)
     WindowConfig window;
-    std::string language = "system"; // "system", "en", "es", ...
+    std::string language = "system";
 
     bool isValid() const;
     void normalize();

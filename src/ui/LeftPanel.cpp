@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <system_error>
 
+#include <gdkmm/pixbuf.h>
 #include <libintl.h>
 
 namespace mediateca::ui {
@@ -14,6 +16,27 @@ std::string toLowerAscii(std::string s)
     std::transform(s.begin(), s.end(), s.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return s;
+}
+
+Glib::RefPtr<Gdk::Pixbuf> loadCoverScaled(const std::filesystem::path& path, int size)
+{
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec)) {
+        return {};
+    }
+    try {
+        auto pixbuf = Gdk::Pixbuf::create_from_file(path.string());
+        const int w = pixbuf->get_width();
+        const int h = pixbuf->get_height();
+        double scale = std::min(static_cast<double>(size) / w,
+                                static_cast<double>(size) / h);
+        scale = std::min(scale, 1.0);
+        return pixbuf->scale_simple(static_cast<int>(w * scale),
+                                    static_cast<int>(h * scale),
+                                    Gdk::INTERP_BILINEAR);
+    } catch (const Glib::Error&) {
+        return {};
+    }
 }
 
 } // namespace
@@ -90,13 +113,31 @@ void LeftPanel::rebuildList()
               });
 
     for (const auto idx : filtered_) {
+        auto* row = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_HORIZONTAL, 6));
+
+        auto* icon = Gtk::manage(new Gtk::Image());
+        if (series_[idx].cover && !series_[idx].cover->empty()) {
+            auto pixbuf = loadCoverScaled(*series_[idx].cover, 32);
+            if (pixbuf) {
+                icon->set(pixbuf);
+            } else {
+                icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
+                icon->set_pixel_size(32);
+            }
+        } else {
+            icon->set_from_icon_name("video-x-generic", Gtk::ICON_SIZE_BUTTON);
+            icon->set_pixel_size(32);
+        }
+        row->pack_start(*icon, Gtk::PACK_SHRINK);
+
         auto* label = Gtk::manage(new Gtk::Label(series_[idx].name));
         label->set_halign(Gtk::ALIGN_START);
-        label->set_margin_start(4);
-        label->set_margin_end(4);
-        label->set_margin_top(2);
-        label->set_margin_bottom(2);
-        listBox_.append(*label);
+        label->set_xalign(0.0);
+        label->set_ellipsize(Pango::ELLIPSIZE_END);
+        label->set_hexpand(true);
+        row->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
+
+        listBox_.append(*row);
     }
 
     listBox_.show_all();

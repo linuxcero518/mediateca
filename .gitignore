@@ -2,6 +2,7 @@
 build/
 build-*/
 cmake-build-*/
+tests_build/
 
 # Local runtime data (MEDIATECA_RUN_IN_PLACE)
 local/

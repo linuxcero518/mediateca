@@ -166,6 +166,7 @@ void MainWindow::onSettingsApplied()
             unmaximize();
         }
     }
+    mainView_->updatePriceCalculator();
     mainView_->startInitialScan();
 }
 
@@ -196,7 +197,8 @@ void MainWindow::onRequestCopyView(const std::vector<std::string>& seriesNames)
     const auto dest = mainView_->selectedDevice();
 
     copySizeText_ = util::formatSize(copyQueue_->totalBytes());
-    const model::PriceCalculator pc(mainView_->config().priceTable);
+    const model::PriceCalculator pc(mainView_->config().priceTable,
+                                    mainView_->config().minPrice);
     copyPriceText_ = util::formatPrice(pc.priceForBytes(copyQueue_->totalBytes()),
                                        mainView_->config().currency);
     copyDestination_ = dest.string();

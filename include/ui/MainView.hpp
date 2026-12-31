@@ -8,7 +8,6 @@
 
 #include <atomic>
 #include <functional>
-#include <memory>
 #include <vector>
 
 #include "app/Config.hpp"
@@ -29,6 +28,7 @@ public:
     void startInitialScan();
     void clearQueue();
     void showEmptyCentral();
+    void updatePriceCalculator();
 
     const model::CopyQueue& queue() const { return queue_; }
     std::filesystem::path selectedDevice() const {

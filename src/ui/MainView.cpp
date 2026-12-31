@@ -18,7 +18,7 @@ MainView::MainView(Gtk::Window& window, app::Config& config)
     : Gtk::Box(Gtk::ORIENTATION_VERTICAL),
       window_(window),
       config_(config),
-      priceCalc_(config.priceTable)
+      priceCalc_(config.priceTable, config.minPrice)
 {
     set_margin_start(6);
     set_margin_end(6);
@@ -56,7 +56,6 @@ MainView::MainView(Gtk::Window& window, app::Config& config)
             const auto uri = Glib::filename_to_uri(path.string());
             Gio::AppInfo::launch_default_for_uri(uri);
         } catch (const Glib::Error&) {
-            // Best-effort: ignore errors opening the file manager.
         }
     };
 
@@ -88,6 +87,9 @@ MainView::MainView(Gtk::Window& window, app::Config& config)
         scanning_.store(false);
         series_ = std::move(scanResult_);
         scanResult_.clear();
+        for (auto& s : series_) {
+            s.price = priceCalc_.priceForBytes(s.sizeBytes);
+        }
         leftPanel_.setSeries(series_);
         centerPanel_.showEmpty();
         lastSelectedIndex_ = static_cast<std::size_t>(-1);
@@ -124,6 +126,15 @@ void MainView::showEmptyCentral()
     lastSelectedIndex_ = static_cast<std::size_t>(-1);
 }
 
+void MainView::updatePriceCalculator()
+{
+    priceCalc_ = model::PriceCalculator(config_.priceTable, config_.minPrice);
+    for (auto& s : series_) {
+        s.price = priceCalc_.priceForBytes(s.sizeBytes);
+    }
+    refreshQueueUI();
+}
+
 void MainView::scanAsync()
 {
     if (scanning_.load()) {
@@ -148,6 +159,7 @@ void MainView::onSeriesSelected(std::size_t index)
         return;
     }
     lastSelectedIndex_ = index;
+    series_[index].price = priceCalc_.priceForBytes(series_[index].sizeBytes);
     centerPanel_.showSeries(series_[index]);
 }
 

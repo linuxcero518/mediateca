@@ -6,7 +6,6 @@
 #include <libintl.h>
 
 #include "ui/Dialogs.hpp"
-#include "util/Format.hpp"
 
 namespace mediateca::ui {
 
@@ -86,6 +85,7 @@ void SettingsView::reload()
     rootsDraft_ = config_.roots;
     pricesDraft_ = config_.priceTable;
     currencyEntry_.set_text(config_.currency);
+    minPriceEntry_.set_text(std::to_string(config_.minPrice));
     rebuildRootsList();
     rebuildPricesList();
 }
@@ -169,6 +169,12 @@ void SettingsView::buildPricesTab()
     currencyEntry_.set_width_chars(4);
     currencyBox_.pack_start(currencyEntry_, Gtk::PACK_SHRINK);
     pricesBox_.pack_start(currencyBox_, Gtk::PACK_SHRINK);
+
+    minPriceLabel_.set_text(gettext("Min price (under 1 GB):"));
+    minPriceBox_.pack_start(minPriceLabel_, Gtk::PACK_SHRINK);
+    minPriceEntry_.set_width_chars(8);
+    minPriceBox_.pack_start(minPriceEntry_, Gtk::PACK_SHRINK);
+    pricesBox_.pack_start(minPriceBox_, Gtk::PACK_SHRINK);
 
     pricesScroll_.set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
     pricesScroll_.add(pricesList_);
@@ -320,6 +326,11 @@ void SettingsView::applyPrices()
 {
     windowSettingsChanged_ = false;
     config_.currency = currencyEntry_.get_text();
+    try {
+        config_.minPrice = std::stod(minPriceEntry_.get_text());
+    } catch (...) {
+        config_.minPrice = 0.0;
+    }
     config_.priceTable = pricesDraft_;
     config_.normalize();
     if (config_.saveDefault()) {

@@ -227,3 +227,9 @@ msgstr "El dispositivo de destino se quedó sin espacio durante la copia:"
 
 msgid "An error occurred while copying:"
 msgstr "Ocurrió un error durante la copia:"
+
+msgid "Description:"
+msgstr "Descripción:"
+
+msgid "Min price (under 1 GB):"
+msgstr "Precio mínimo (menos de 1 GB):"

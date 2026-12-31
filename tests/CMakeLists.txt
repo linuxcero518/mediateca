@@ -28,7 +28,7 @@ add_executable(mediateca_tests
 )
 
 set_target_properties(mediateca_tests PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests_build"
 )
 
 target_include_directories(mediateca_tests PRIVATE

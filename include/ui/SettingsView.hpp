@@ -25,7 +25,6 @@ public:
 
     void reload();
 
-    // Returns true if the last Apply changed window size or maximized state.
     bool windowSettingsChanged() const { return windowSettingsChanged_; }
 
     std::function<void()> onBack;
@@ -80,6 +79,9 @@ private:
     Gtk::Box currencyBox_{Gtk::ORIENTATION_HORIZONTAL, 6};
     Gtk::Label currencyLabel_;
     Gtk::Entry currencyEntry_;
+    Gtk::Box minPriceBox_{Gtk::ORIENTATION_HORIZONTAL, 6};
+    Gtk::Label minPriceLabel_;
+    Gtk::Entry minPriceEntry_;
     Gtk::ScrolledWindow pricesScroll_;
     Gtk::ListBox pricesList_;
     Gtk::Box pricesButtons_{Gtk::ORIENTATION_HORIZONTAL, 6};

@@ -115,6 +115,10 @@ std::optional<Config> Config::loadFrom(const std::filesystem::path& path)
         }
     }
 
+    if (j.contains("min_price") && j["min_price"].is_number()) {
+        cfg.minPrice = j["min_price"].get<double>();
+    }
+
     if (j.contains("window") && j["window"].is_object()) {
         const auto& w = j["window"];
         if (w.contains("width") && w["width"].is_number_integer()) {
@@ -161,6 +165,7 @@ bool Config::saveTo(const std::filesystem::path& path) const
     for (const auto& e : priceTable) {
         j["price_table"].push_back(json{{"gb", e.gb}, {"price", e.price}});
     }
+    j["min_price"] = minPrice;
     j["window"] = json{
         {"width", window.width},
         {"height", window.height},

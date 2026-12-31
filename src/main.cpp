@@ -22,31 +22,11 @@ std::filesystem::path executableDir(const char* argv0)
     return std::filesystem::current_path();
 }
 
-bool hasMediatecaMo(const std::filesystem::path& localeDir)
-{
-    std::error_code ec;
-    if (!std::filesystem::is_directory(localeDir, ec) || ec) {
-        return false;
-    }
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(
-             localeDir, std::filesystem::directory_options::skip_permission_denied, ec)) {
-        if (ec) {
-            break;
-        }
-        if (entry.is_regular_file(ec) && !ec
-            && entry.path().filename() == "mediateca.mo") {
-            return true;
-        }
-    }
-    return false;
-}
-
 std::string findLocaleDir(const char* argv0)
 {
     const auto exeDir = executableDir(argv0);
     // Layout: <prefix>/bin/mediateca and <prefix>/share/mediateca/locale/
-    const auto candidate = exeDir / ".." / "share" / "mediateca" / "locale";
-    return candidate.string();
+    return (exeDir / ".." / "share" / "mediateca" / "locale").string();
 }
 
 } // namespace

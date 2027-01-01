@@ -1,6 +1,5 @@
 #include "core/Devices.hpp"
 
-#include <system_error>
 #include <string>
 
 #if defined(_WIN32)

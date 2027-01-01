@@ -8,6 +8,7 @@ set(MEDIATECA_CORE_SOURCES
     "${CMAKE_SOURCE_DIR}/src/core/CopyManager.cpp"
     "${CMAKE_SOURCE_DIR}/src/core/Thumbnailer.cpp"
     "${CMAKE_SOURCE_DIR}/src/core/ThumbnailCache.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/Devices.cpp"
 )
 
 set(MEDIATECA_TEST_SOURCES
@@ -20,6 +21,7 @@ set(MEDIATECA_TEST_SOURCES
     test_scanner.cpp
     test_copy_manager.cpp
     test_thumbnailer.cpp
+    test_devices.cpp
 )
 
 add_executable(mediateca_tests

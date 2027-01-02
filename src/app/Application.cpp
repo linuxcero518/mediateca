@@ -36,7 +36,6 @@ void trySetIconFromFile(const std::filesystem::path& path)
 void loadDefaultIcon()
 {
     const auto exeDir = executableDir();
-    // Layout: <prefix>/bin/mediateca and <prefix>/share/icons/hicolor/256x256/apps/mediateca.png
     const auto iconPath = exeDir / ".." / "share" / "icons" / "hicolor"
                           / "256x256" / "apps" / "mediateca.png";
     trySetIconFromFile(iconPath);
@@ -50,8 +49,14 @@ Glib::RefPtr<Application> Application::create()
 }
 
 Application::Application()
-    : Gtk::Application("org.mediateca.app", Gio::APPLICATION_NON_UNIQUE)
+    : Gtk::Application("org.mediateca.app", Gio::APPLICATION_HANDLES_COMMAND_LINE | Gio::APPLICATION_NON_UNIQUE)
 {
+    // --launch-setup is only available in developer releases.
+#if defined(MEDIATECA_DEV_RELEASE)
+    add_main_option_entry(Gio::Application::OPTION_TYPE_BOOL,
+                          "launch-setup", 0,
+                          "Launch the setup wizard");
+#endif
 }
 
 Application::~Application()
@@ -73,7 +78,7 @@ void Application::on_activate()
 
     auto window = get_active_window();
     if (!window) {
-        auto mainWindow = std::make_unique<ui::MainWindow>(config_);
+        auto mainWindow = std::make_unique<ui::MainWindow>(config_, launchSetup_);
         add_window(*mainWindow);
         mainWindow->show_all();
         mainWindow->present();
@@ -81,6 +86,22 @@ void Application::on_activate()
     } else {
         window->present();
     }
+}
+
+int Application::on_command_line(
+    const Glib::RefPtr<Gio::ApplicationCommandLine>& commandLine)
+{
+#if defined(MEDIATECA_DEV_RELEASE)
+    // Check for --launch-setup in the command line options.
+    auto options = commandLine->get_options_dict();
+    if (options) {
+        launchSetup_ = options->contains("launch-setup");
+    }
+#endif
+
+    // Activate the application (creates the window if needed).
+    activate();
+    return 0;
 }
 
 } // namespace mediateca::app

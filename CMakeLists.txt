@@ -65,6 +65,12 @@ if(MEDIATECA_SOURCES)
         target_compile_definitions(mediateca PRIVATE MEDIATECA_RUN_IN_PLACE)
     endif()
 
+    # --- Developer release (extra dev flags) ---
+    option(MEDIATECA_DEV_RELEASE "Enable developer flags like --launch-setup" OFF)
+    if(MEDIATECA_DEV_RELEASE)
+        target_compile_definitions(mediateca PRIVATE MEDIATECA_DEV_RELEASE)
+    endif()
+
     # --- Translations ---
     find_package(Gettext QUIET)
     if(GETTEXT_FOUND)

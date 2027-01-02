@@ -233,3 +233,51 @@ msgstr "Descripción:"
 
 msgid "Min price (under 1 GB):"
 msgstr "Precio mínimo (menos de 1 GB):"
+
+msgid "Welcome to Mediateca!"
+msgstr "¡Bienvenido a Mediateca!"
+
+msgid "Please select your language before continuing"
+msgstr "Por favor, selecciona tu idioma antes de continuar"
+
+msgid "Select your language"
+msgstr "Selecciona tu idioma"
+
+msgid "We will guide you through Mediateca's configuration. When you are ready to continue, press Next."
+msgstr "Te guiaremos por la configuración de Mediateca. Cuando estés listo para continuar, pulsa Siguiente."
+
+msgid "Configure your roots"
+msgstr "Configura tus raíces"
+
+msgid "Mediateca uses roots to look for videos inside them. Choose the directories you want. Remember you can edit them later in settings -> roots."
+msgstr "Mediateca usa las raíces para buscar vídeos dentro de ellas. Elige los directorios que quieras. Recuerda que puedes editarlas más tarde en ajustes -> raíces."
+
+msgid "Configure prices"
+msgstr "Configura los precios"
+
+msgid "This program is oriented to selling video packages, so you need to define prices. Remember, like roots, these settings can be edited later in settings -> price table."
+msgstr "Este programa está orientado a la venta de paquetes de vídeo, así que necesitas definir los precios. Recuerda que, al igual que las raíces, estas configuraciones se pueden editar más tarde en ajustes -> tabla de precios."
+
+msgid "Configuration complete!"
+msgstr "¡Configuración finalizada!"
+
+msgid "Everything is ready to start using Mediateca. When you are ready, press Finish. If you want to change any previous value, press Back."
+msgstr "Todo está listo para empezar a usar Mediateca. Cuando estés listo, pulsa Finalizar. Si quieres cambiar algún valor anterior, pulsa Atrás."
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Finish"
+msgstr "Finalizar"
+
+msgid "Language:"
+msgstr "Idioma:"
+
+msgid "Roots:"
+msgstr "Raíces:"
+
+msgid "Price table:"
+msgstr "Tabla de precios:"
+
+msgid "None"
+msgstr "Ninguna"

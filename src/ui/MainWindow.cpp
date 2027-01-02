@@ -9,6 +9,7 @@
 #include <libintl.h>
 
 #include "model/PriceCalculator.hpp"
+#include "setup/SetupWizard.hpp"
 #include "ui/Dialogs.hpp"
 #include "util/Format.hpp"
 
@@ -40,7 +41,7 @@ void playCompletionSound()
 
 } // namespace
 
-MainWindow::MainWindow(app::Config& config)
+MainWindow::MainWindow(app::Config& config, bool launchSetup)
     : config_(config)
 {
     set_title(gettext("Mediateca"));
@@ -57,7 +58,13 @@ MainWindow::MainWindow(app::Config& config)
 
     backButton_->set_visible(false);
 
-    mainView_->startInitialScan();
+    const bool firstRun = !std::filesystem::exists(app::Config::defaultPath());
+    if (launchSetup || firstRun) {
+        stack_.set_visible_child(*setupWizard_);
+    } else {
+        stack_.set_visible_child(*mainView_);
+        mainView_->startInitialScan();
+    }
 }
 
 void MainWindow::buildHeaderBar()
@@ -109,7 +116,12 @@ void MainWindow::buildStack()
     copyView_->onClose = [this]() { onCopyCloseRequested(); };
     stack_.add(*copyView_, "copy");
 
-    stack_.set_visible_child(*mainView_);
+    setupWizard_ = std::make_unique<setup::SetupWizard>(config_);
+    setupWizard_->onFinished = [this]() {
+        stack_.set_visible_child(*mainView_);
+        mainView_->startInitialScan();
+    };
+    stack_.add(*setupWizard_, "setup");
 
     copyProgressDispatcher_.connect([this]() {
         const auto& p = lastProgress_;

@@ -15,6 +15,7 @@
 #include "app/Config.hpp"
 #include "core/CopyManager.hpp"
 #include "model/CopyQueue.hpp"
+#include "setup/SetupWizard.hpp"
 #include "ui/CopyView.hpp"
 #include "ui/MainView.hpp"
 #include "ui/SettingsView.hpp"
@@ -23,7 +24,7 @@ namespace mediateca::ui {
 
 class MainWindow : public Gtk::Window {
 public:
-    explicit MainWindow(app::Config& config);
+    explicit MainWindow(app::Config& config, bool launchSetup);
 
 private:
     void buildHeaderBar();
@@ -40,7 +41,6 @@ private:
     void onCopyCloseRequested();
 
     void showCopyError(core::CopyStatus status, const std::string& path);
-
     bool requestOverwriteOnMainThread(const std::filesystem::path& destination);
 
     app::Config& config_;
@@ -53,6 +53,7 @@ private:
     std::unique_ptr<MainView> mainView_;
     std::unique_ptr<SettingsView> settingsView_;
     std::unique_ptr<CopyView> copyView_;
+    std::unique_ptr<setup::SetupWizard> setupWizard_;
 
     std::atomic<bool> copyCancel_{false};
     std::atomic<bool> copyRunning_{false};

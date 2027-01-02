@@ -16,9 +16,11 @@ public:
 protected:
     void on_startup() override;
     void on_activate() override;
+    int on_command_line(const Glib::RefPtr<Gio::ApplicationCommandLine>& commandLine) override;
 
 private:
     Config config_;
+    bool launchSetup_ = false;
 };
 
 } // namespace mediateca::app

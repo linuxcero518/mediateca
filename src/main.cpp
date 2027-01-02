@@ -25,7 +25,6 @@ std::filesystem::path executableDir(const char* argv0)
 std::string findLocaleDir(const char* argv0)
 {
     const auto exeDir = executableDir(argv0);
-    // Layout: <prefix>/bin/mediateca and <prefix>/share/mediateca/locale/
     return (exeDir / ".." / "share" / "mediateca" / "locale").string();
 }
 
